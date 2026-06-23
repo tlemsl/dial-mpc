@@ -1,0 +1,141 @@
+<mujoco model="Wolf">
+  <default>
+    <default class="robot">
+      <default class="collision">
+        <geom contype="0" conaffinity="1" group="2" />
+      </default>
+    </default>
+    <default class="floor">
+      <geom type="plane" size="0 0 0.05" material="groundplane" />
+    </default>
+  </default>
+
+  <compiler angle="radian" meshdir="." balanceinertia="true" />
+
+  <visual>
+    <global offwidth="3840" offheight="2160" />
+  </visual>
+
+  <worldbody>
+    <body name="base_link" childclass="robot" pos="0 0 0.6236">
+      <geom name="base_link_visual_base_link_convex" type="mesh" mesh="base_link_convex" contype="0" conaffinity="0" group="2" /><geom type="box" class="collision" name="base_link_collision_base_link_convex" contype="0" conaffinity="1" group="3" size="0.22 0.09 0.08" condim="1" friction="0.6 0.02 0.01" />
+      <body name="Hip_front_left_link" pos="0.319 0.0733212111192867 -0.0743000000000116" quat="0.5 0.5 0.5 0.5">
+        <joint name="HAA_front_left_joint" type="hinge" range="-0.43633 0.5236" axis="0 0 -1" damping="2.0" armature="0.05" />
+        <geom name="Hip_front_left_link_visual_Hip_front_left_link_convex" type="mesh" mesh="Hip_front_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Hip_front_left_link_collision_Hip_front_left_link_convex" contype="0" conaffinity="1" group="3" size="0.03" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+        <body name="Thigh_front_left_link" pos="0.0195 0 0.0934999999999966" quat="0.7071 0 0.7071 0">
+          <joint name="HFE_front_left_joint" type="hinge" range="-3.14 1.2217" axis="0 0 1" damping="2.0" armature="0.05" />
+          <geom name="Thigh_front_left_link_visual_Thigh_front_left_link_convex" type="mesh" mesh="Thigh_front_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Thigh_front_left_link_collision_Thigh_front_left_link_convex" contype="0" conaffinity="1" group="3" size="0.028" fromto="0 0 0 0 0 -0.20" condim="1" friction="0.6 0.02 0.01" />
+          <body name="Shank_front_left_link" pos="0.204064403085776 -0.24649080995698 0.0545000000000002">
+            <joint name="KFE_front_left_joint" type="hinge" range="-1.25 0.8" axis="0 0 1" damping="2.0" armature="0.05" />
+            <geom name="Shank_front_left_link_visual_Shank_front_left_link_convex" type="mesh" mesh="Shank_front_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Shank_front_left_link_collision_Shank_front_left_link_convex" contype="0" conaffinity="1" group="3" size="0.022" fromto="0 0 0 0 0 -0.18" condim="1" friction="0.6 0.02 0.01" />
+            <body name="Foot_front_left_link" pos="-0.282842712474616 -0.302815014891498 0" quat="0 0 0.7071 0.7071">
+              <geom name="Foot_front_left_link_visual_Foot_front_left_link_convex" type="mesh" mesh="Foot_front_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="sphere" class="collision" name="Foot_front_left_link_collision_Foot_front_left_link_convex" contype="0" conaffinity="1" group="3" size="0.028" condim="3" friction="0.7 0.02 0.01" />
+            <site name="FL_foot" pos="0 0 0" size="0.01" /></body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_front_right_link" pos="0.318999999999999 -0.0733212111193001 -0.0743000000000085" quat="0.5 0.5 0.5 0.5">
+        <joint name="HAA_front_right_joint" type="hinge" range="-0.43633 0.5236" axis="0 0 -1" damping="2.0" armature="0.05" />
+        <geom name="Hip_front_right_link_visual_Hip_front_right_link_convex" type="mesh" mesh="Hip_front_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Hip_front_right_link_collision_Hip_front_right_link_convex" contype="0" conaffinity="1" group="3" size="0.03" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+        <body name="Thigh_front_right_link" pos="-0.0195 0 0.0934999999999976" quat="0.7071 0 -0.7071 0">
+          <joint name="HFE_front_right_joint" type="hinge" range="-3.14 1.2217" axis="0 0 -1" damping="2.0" armature="0.05" />
+          <geom name="Thigh_front_right_link_visual_Thigh_front_right_link_convex" type="mesh" mesh="Thigh_front_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Thigh_front_right_link_collision_Thigh_front_right_link_convex" contype="0" conaffinity="1" group="3" size="0.028" fromto="0 0 0 0 0 -0.20" condim="1" friction="0.6 0.02 0.01" />
+          <body name="Shank_front_right_link" pos="-0.204064403085777 -0.246490809956967 0.0545000000000014">
+            <joint name="KFE_front_right_joint" type="hinge" range="-1.25 0.8" axis="0 0 -1" damping="2.0" armature="0.05" />
+            <geom name="Shank_front_right_link_visual_Shank_front_right_link_convex" type="mesh" mesh="Shank_front_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Shank_front_right_link_collision_Shank_front_right_link_convex" contype="0" conaffinity="1" group="3" size="0.022" fromto="0 0 0 0 0 -0.18" condim="1" friction="0.6 0.02 0.01" />
+            <body name="Foot_front_right_link" pos="0.282842712474621 -0.302815014891504 0" quat="0.7071 -0.7071 0 0">
+              <geom name="Foot_front_right_link_visual_Foot_front_right_link_convex" type="mesh" mesh="Foot_front_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="sphere" class="collision" name="Foot_front_right_link_collision_Foot_front_right_link_convex" contype="0" conaffinity="1" group="3" size="0.028" condim="3" friction="0.7 0.02 0.01" />
+            <site name="FR_foot" pos="0 0 0" size="0.01" /></body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_back_left_link" pos="-0.321000000000001 0.0649999999999918 -0.0815000000000095" quat="0.5 0.5 -0.5 -0.5">
+        <joint name="HAA_back_left_joint" type="hinge" range="-0.7854 0.7854" axis="0 0 1" damping="2.0" armature="0.05" />
+        <geom name="Hip_back_left_link_visual_Hip_back_left_link_convex" type="mesh" mesh="Hip_back_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Hip_back_left_link_collision_Hip_back_left_link_convex" contype="0" conaffinity="1" group="3" size="0.03" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+        <body name="Thigh_back_left_link" pos="-0.0949999999999991 0 0.0704999999999997" quat="0.7071 0 -0.7071 0">
+          <joint name="HFE_back_left_joint" type="hinge" range="-1.2 1.90" axis="0 0 1" damping="2.0" armature="0.05" />
+          <geom name="Thigh_back_left_link_visual_Thigh_back_left_link_convex" type="mesh" mesh="Thigh_back_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Thigh_back_left_link_collision_Thigh_back_left_link_convex" contype="0" conaffinity="1" group="3" size="0.028" fromto="0 0 0 0 0 -0.20" condim="1" friction="0.6 0.02 0.01" />
+          <body name="Shank_back_left_link" pos="-0.197517969261427 -0.225802240508899 0.047000000000001">
+            <joint name="KFE_back_left_joint" type="hinge" range="-0.9158 1.1305" axis="0 0 1" damping="2.0" armature="0.05" />
+            <geom name="Shank_back_left_link_visual_Shank_back_left_link_convex" type="mesh" mesh="Shank_back_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Shank_back_left_link_collision_Shank_back_left_link_convex" contype="0" conaffinity="1" group="3" size="0.022" fromto="0 0 0 0 0 -0.18" condim="1" friction="0.6 0.02 0.01" />
+            <body name="Ankle_back_left_link" pos="0.259807621135327 -0.149999999999998 0" quat="0 0 1 0">
+              <joint name="AFE_back_left_joint" type="hinge" range="-1.095 1.0618" axis="0 0 -1" damping="2.0" armature="0.05" />
+              <geom name="Ankle_back_left_link_visual_Ankle_back_left_link_convex" type="mesh" mesh="Ankle_back_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Ankle_back_left_link_collision_Ankle_back_left_link_convex" contype="0" conaffinity="1" group="3" size="0.018" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+              <body name="Foot_back_left_link" pos="0.14142135623731 -0.161360596643898 0" quat="0.7071 -0.7071 0 0">
+                <geom name="Foot_back_left_link_visual_Foot_back_left_link_convex" type="mesh" mesh="Foot_back_left_link_convex" contype="0" conaffinity="0" group="2" /><geom type="sphere" class="collision" name="Foot_back_left_link_collision_Foot_back_left_link_convex" contype="0" conaffinity="1" group="3" size="0.028" condim="3" friction="0.7 0.02 0.01" />
+              <site name="BL_foot" pos="0 0 0" size="0.01" /></body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_back_right_link" pos="-0.321000000000001 -0.0650000000000082 -0.0815000000000086" quat="0.5 0.5 -0.5 -0.5">
+        <joint name="HAA_back_right_joint" type="hinge" range="-0.7854 0.7854" axis="0 0 1" damping="2.0" armature="0.05" />
+        <geom name="Hip_back_right_link_visual_Hip_back_right_link_convex" type="mesh" mesh="Hip_back_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Hip_back_right_link_collision_Hip_back_right_link_convex" contype="0" conaffinity="1" group="3" size="0.03" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+        <body name="Thigh_back_right_link" pos="0.0950000000000001 0 0.0705000000000023" quat="0.7071 0 0.7071 0">
+          <joint name="HFE_back_right_joint" type="hinge" range="-1.2 1.90" axis="0 0 -1" damping="2.0" armature="0.05" />
+          <geom name="Thigh_back_right_link_visual_Thigh_back_right_link_convex" type="mesh" mesh="Thigh_back_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Thigh_back_right_link_collision_Thigh_back_right_link_convex" contype="0" conaffinity="1" group="3" size="0.028" fromto="0 0 0 0 0 -0.20" condim="1" friction="0.6 0.02 0.01" />
+          <body name="Shank_back_right_link" pos="0.197517969261447 -0.2258022405089 0.046999999999999">
+            <joint name="KFE_back_right_joint" type="hinge" range="-0.9158 1.1305" axis="0 0 -1" damping="2.0" armature="0.05" />
+            <geom name="Shank_back_right_link_visual_Shank_back_right_link_convex" type="mesh" mesh="Shank_back_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Shank_back_right_link_collision_Shank_back_right_link_convex" contype="0" conaffinity="1" group="3" size="0.022" fromto="0 0 0 0 0 -0.18" condim="1" friction="0.6 0.02 0.01" />
+            <body name="Ankle_back_right_link" pos="-0.259807621135341 -0.150000000000002 0">
+              <joint name="AFE_back_right_joint" type="hinge" range="-1.095 1.0618" axis="0 0 -1" damping="2.0" armature="0.05" />
+              <geom name="Ankle_back_right_link_visual_Ankle_back_right_link_convex" type="mesh" mesh="Ankle_back_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="capsule" class="collision" name="Ankle_back_right_link_collision_Ankle_back_right_link_convex" contype="0" conaffinity="1" group="3" size="0.018" fromto="0 0 0 0 0 -0.10" condim="1" friction="0.6 0.02 0.01" />
+              <body name="Foot_back_right_link" pos="0.14142135623731 -0.161360596643898 0" quat="0.7071 -0.7071 0 0">
+                <geom name="Foot_back_right_link_visual_Foot_back_right_link_convex" type="mesh" mesh="Foot_back_right_link_convex" contype="0" conaffinity="0" group="2" /><geom type="sphere" class="collision" name="Foot_back_right_link_collision_Foot_back_right_link_convex" contype="0" conaffinity="1" group="3" size="0.028" condim="3" friction="0.7 0.02 0.01" />
+              <site name="BR_foot" pos="0 0 0" size="0.01" /></body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <freejoint name="floating_base" />
+    </body>
+    <light pos="0 0 2." dir="0 0 -1" directional="true" />
+    <geom name="floor" class="floor" size="0 0 0.05" />
+  </worldbody>
+
+  <asset>
+    <mesh name="Ankle_back_right_link_convex" file="meshes/meshes/Ankle_back_right_link_convex/Ankle_back_right_link_convex.stl" />
+    <mesh name="Hip_front_left_link_convex" file="meshes/meshes/Hip_front_left_link_convex/Hip_front_left_link_convex.stl" />
+    <mesh name="Hip_back_left_link_convex" file="meshes/meshes/Hip_back_left_link_convex/Hip_back_left_link_convex.stl" />
+    <mesh name="Hip_back_right_link_convex" file="meshes/meshes/Hip_back_right_link_convex/Hip_back_right_link_convex.stl" />
+    <mesh name="Foot_front_left_link_convex" file="meshes/meshes/Foot_front_left_link_convex/Foot_front_left_link_convex.stl" />
+    <mesh name="Ankle_back_left_link_convex" file="meshes/meshes/Ankle_back_left_link_convex/Ankle_back_left_link_convex.stl" />
+    <mesh name="Thigh_front_left_link_convex" file="meshes/meshes/Thigh_front_left_link_convex/Thigh_front_left_link_convex.stl" />
+    <mesh name="Shank_front_right_link_convex" file="meshes/meshes/Shank_front_right_link_convex/Shank_front_right_link_convex.stl" />
+    <mesh name="Foot_front_right_link_convex" file="meshes/meshes/Foot_front_right_link_convex/Foot_front_right_link_convex.stl" />
+    <mesh name="base_link_convex" file="meshes/meshes/base_link_convex/base_link_convex.stl" />
+    <mesh name="Hip_front_right_link_convex" file="meshes/meshes/Hip_front_right_link_convex/Hip_front_right_link_convex.stl" />
+    <mesh name="Thigh_front_right_link_convex" file="meshes/meshes/Thigh_front_right_link_convex/Thigh_front_right_link_convex.stl" />
+    <mesh name="Shank_front_left_link_convex" file="meshes/meshes/Shank_front_left_link_convex/Shank_front_left_link_convex.stl" />
+    <mesh name="Thigh_back_left_link_convex" file="meshes/meshes/Thigh_back_left_link_convex/Thigh_back_left_link_convex.stl" />
+    <mesh name="Shank_back_left_link_convex" file="meshes/meshes/Shank_back_left_link_convex/Shank_back_left_link_convex.stl" />
+    <mesh name="Shank_back_right_link_convex" file="meshes/meshes/Shank_back_right_link_convex/Shank_back_right_link_convex.stl" />
+    <mesh name="Foot_back_right_link_convex" file="meshes/meshes/Foot_back_right_link_convex/Foot_back_right_link_convex.stl" />
+    <mesh name="Thigh_back_right_link_convex" file="meshes/meshes/Thigh_back_right_link_convex/Thigh_back_right_link_convex.stl" />
+    <mesh name="Foot_back_left_link_convex" file="meshes/meshes/Foot_back_left_link_convex/Foot_back_left_link_convex.stl" />
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300" />
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2" />
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072" />
+  </asset>
+
+  <actuator>
+    <motor name="HAA_front_left_joint" joint="HAA_front_left_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="HFE_front_left_joint" joint="HFE_front_left_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="KFE_front_left_joint" joint="KFE_front_left_joint" ctrlrange="-300.0 300.0" ctrllimited="true" />
+    <motor name="HAA_front_right_joint" joint="HAA_front_right_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="HFE_front_right_joint" joint="HFE_front_right_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="KFE_front_right_joint" joint="KFE_front_right_joint" ctrlrange="-300.0 300.0" ctrllimited="true" />
+    <motor name="HAA_back_left_joint" joint="HAA_back_left_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="HFE_back_left_joint" joint="HFE_back_left_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="KFE_back_left_joint" joint="KFE_back_left_joint" ctrlrange="-300.0 300.0" ctrllimited="true" />
+    <motor name="AFE_back_left_joint" joint="AFE_back_left_joint" ctrlrange="-60.0 60.0" ctrllimited="true" />
+    <motor name="HAA_back_right_joint" joint="HAA_back_right_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="HFE_back_right_joint" joint="HFE_back_right_joint" ctrlrange="-120.0 120.0" ctrllimited="true" />
+    <motor name="KFE_back_right_joint" joint="KFE_back_right_joint" ctrlrange="-300.0 300.0" ctrllimited="true" />
+    <motor name="AFE_back_right_joint" joint="AFE_back_right_joint" ctrlrange="-60.0 60.0" ctrllimited="true" />
+  </actuator>
+
+  <visual>
+    <rgba haze="0.15 0.25 0.35 1" />
+  </visual>
+</mujoco>

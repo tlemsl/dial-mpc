@@ -1,0 +1,118 @@
+<mujoco model="wolf">
+  <compiler angle="radian" autolimits="true" inertiafromgeom="true" />
+  <option iterations="2" ls_iterations="5" gravity="0 0 -9.81">
+    <flag eulerdamp="disable" />
+  </option>
+
+  <default>
+    <joint damping="3.0" armature="0.05" />
+    <geom friction="0.8 0.02 0.01" margin="0.001" condim="1" contype="0" conaffinity="0" />
+    <motor ctrllimited="true" />
+    <default class="foot">
+      <geom type="sphere" size="0.022" mass="0.05" contype="1" conaffinity="1" />
+    </default>
+  </default>
+
+
+  <worldbody>
+    <body name="base_link" pos="0 0 0.80">
+      <camera name="track" pos="0.9 -1.4 0.85" mode="trackcom" />
+      <freejoint />
+      <geom type="box" size="0.21 0.065 0.05" mass="13.055" rgba="0.2 0.2 0.2 1" />
+      <site name="imu" pos="0 0 0.03" size="0.01" />
+      <body name="Hip_front_left_link" pos="0.24 0.11 0.0">
+        <joint name="HAA_front_left_joint" axis="1 0 0" range="-0.43633 0.5236" />
+        <geom type="capsule" fromto="0 0 0 0 0 -0.06" size="0.016" mass="0.35" />
+        <body name="Thigh_front_left_link" pos="0 0.060000 0">
+          <joint name="HFE_front_left_joint" axis="0 1 0" range="-3.14 1.2217" />
+          <geom type="capsule" fromto="0 0 0 0 0 -0.19" size="0.017" mass="0.45" />
+          <body name="Shank_front_left_link" pos="0 0 -0.19">
+            <joint name="KFE_front_left_joint" axis="0 1 0" range="-1.25 0.8" />
+            <geom type="capsule" fromto="0 0 0 0 0 -0.17" size="0.015" mass="0.30" />
+            <body name="Foot_front_left_link" pos="0 0 -0.17">
+              <geom class="foot" name="Foot_front_left_link_contact" />
+              <site name="FL_foot" pos="0 0 0" size="0.01" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_front_right_link" pos="0.24 -0.11 0.0">
+        <joint name="HAA_front_right_joint" axis="1 0 0" range="-0.43633 0.5236" />
+        <geom type="capsule" fromto="0 0 0 0 0 -0.06" size="0.016" mass="0.35" />
+        <body name="Thigh_front_right_link" pos="0 -0.060000 0">
+          <joint name="HFE_front_right_joint" axis="0 1 0" range="-3.14 1.2217" />
+          <geom type="capsule" fromto="0 0 0 0 0 -0.19" size="0.017" mass="0.45" />
+          <body name="Shank_front_right_link" pos="0 0 -0.19">
+            <joint name="KFE_front_right_joint" axis="0 1 0" range="-1.25 0.8" />
+            <geom type="capsule" fromto="0 0 0 0 0 -0.17" size="0.015" mass="0.30" />
+            <body name="Foot_front_right_link" pos="0 0 -0.17">
+              <geom class="foot" name="Foot_front_right_link_contact" />
+              <site name="FR_foot" pos="0 0 0" size="0.01" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_back_left_link" pos="-0.24 0.10 0.0">
+        <joint name="HAA_back_left_joint" axis="1 0 0" range="-0.7854 0.7854" />
+        <geom type="capsule" fromto="0 0 0 0 0 -0.06" size="0.016" mass="0.35" />
+        <body name="Thigh_back_left_link" pos="0 0.060000 0">
+          <joint name="HFE_back_left_joint" axis="0 1 0" range="-1.2 1.9" />
+          <geom type="capsule" fromto="0 0 0 0 0 -0.19" size="0.017" mass="0.45" />
+          <body name="Shank_back_left_link" pos="0 0 -0.19">
+            <joint name="KFE_back_left_joint" axis="0 1 0" range="-0.9158 1.1305" />
+            <geom type="capsule" fromto="0 0 0 0 0 -0.17" size="0.015" mass="0.30" />
+            <body name="Ankle_back_left_link" pos="0 0 -0.17">
+              <joint name="AFE_back_left_joint" axis="0 1 0" range="-1.095 1.0618" />
+              <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.014" mass="0.15" />
+              <body name="Foot_back_left_link" pos="0 0 -0.08">
+                <geom class="foot" name="Foot_back_left_link_contact" />
+                <site name="BL_foot" pos="0 0 0" size="0.01" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Hip_back_right_link" pos="-0.24 -0.10 0.0">
+        <joint name="HAA_back_right_joint" axis="1 0 0" range="-0.7854 0.7854" />
+        <geom type="capsule" fromto="0 0 0 0 0 -0.06" size="0.016" mass="0.35" />
+        <body name="Thigh_back_right_link" pos="0 -0.060000 0">
+          <joint name="HFE_back_right_joint" axis="0 1 0" range="-1.2 1.9" />
+          <geom type="capsule" fromto="0 0 0 0 0 -0.19" size="0.017" mass="0.45" />
+          <body name="Shank_back_right_link" pos="0 0 -0.19">
+            <joint name="KFE_back_right_joint" axis="0 1 0" range="-0.9158 1.1305" />
+            <geom type="capsule" fromto="0 0 0 0 0 -0.17" size="0.015" mass="0.30" />
+            <body name="Ankle_back_right_link" pos="0 0 -0.17">
+              <joint name="AFE_back_right_joint" axis="0 1 0" range="-1.095 1.0618" />
+              <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.014" mass="0.15" />
+              <body name="Foot_back_right_link" pos="0 0 -0.08">
+                <geom class="foot" name="Foot_back_right_link_contact" />
+                <site name="BR_foot" pos="0 0 0" size="0.01" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="HAA_front_left_joint_motor" joint="HAA_front_left_joint" ctrlrange="-120.0 120.0" />
+    <motor name="HFE_front_left_joint_motor" joint="HFE_front_left_joint" ctrlrange="-120.0 120.0" />
+    <motor name="KFE_front_left_joint_motor" joint="KFE_front_left_joint" ctrlrange="-300.0 300.0" />
+    <motor name="HAA_front_right_joint_motor" joint="HAA_front_right_joint" ctrlrange="-120.0 120.0" />
+    <motor name="HFE_front_right_joint_motor" joint="HFE_front_right_joint" ctrlrange="-120.0 120.0" />
+    <motor name="KFE_front_right_joint_motor" joint="KFE_front_right_joint" ctrlrange="-300.0 300.0" />
+    <motor name="HAA_back_left_joint_motor" joint="HAA_back_left_joint" ctrlrange="-120.0 120.0" />
+    <motor name="HFE_back_left_joint_motor" joint="HFE_back_left_joint" ctrlrange="-120.0 120.0" />
+    <motor name="KFE_back_left_joint_motor" joint="KFE_back_left_joint" ctrlrange="-300.0 300.0" />
+    <motor name="AFE_back_left_joint_motor" joint="AFE_back_left_joint" ctrlrange="-60.0 60.0" />
+    <motor name="HAA_back_right_joint_motor" joint="HAA_back_right_joint" ctrlrange="-120.0 120.0" />
+    <motor name="HFE_back_right_joint_motor" joint="HFE_back_right_joint" ctrlrange="-120.0 120.0" />
+    <motor name="KFE_back_right_joint_motor" joint="KFE_back_right_joint" ctrlrange="-300.0 300.0" />
+    <motor name="AFE_back_right_joint_motor" joint="AFE_back_right_joint" ctrlrange="-60.0 60.0" />
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="0 0 0.80 1 0 0 0 -0.023100 0.394600 -0.200100 0.023100 0.392500 -0.197000 -0.095100 0.450300 0.123100 -0.020800 0.093400 0.425400 0.103000 -0.022000" />
+  </keyframe>
+</mujoco>

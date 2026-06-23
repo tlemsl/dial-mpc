@@ -11,7 +11,7 @@ setup(
         "matplotlib",
         "tqdm",
         "tyro",
-        "jax[cuda12]",
+        "jax",
         "jax-cosmo",
         "mujoco",
         "brax",
@@ -19,7 +19,7 @@ setup(
         "emoji",
         "scienceplots",
     ],
-    package_data={"dial-mpc": ["models/", "examples/"]},
+    package_data={"dial_mpc": ["models/**/*", "examples/*.yaml"]},
     entry_points={
         "console_scripts": [
             "dial-mpc=dial_mpc.core.dial_core:main",

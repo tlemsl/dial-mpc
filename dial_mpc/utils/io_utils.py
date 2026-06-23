@@ -1,9 +1,15 @@
 import importlib.resources
 import os
+from pathlib import Path
 
 
 def get_model_path(robot_name, model_name):
-    with importlib.resources.path(f"dial_mpc.models.{robot_name}", model_name) as path:
+    base = importlib.resources.files(f"dial_mpc.models.{robot_name}")
+    rel = Path(model_name)
+    target = base
+    for part in rel.parts:
+        target = target.joinpath(part)
+    with importlib.resources.as_file(target) as path:
         return path
 
 

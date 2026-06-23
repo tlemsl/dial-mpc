@@ -5,6 +5,8 @@ examples = [
     "unitree_go2_trot",
     "unitree_go2_seq_jump",
     "unitree_go2_crate_climb",
+    "wolf_stand",
+    "wolf_trot",
     "allegro_reorient",
 ]
 

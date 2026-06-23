@@ -77,6 +77,32 @@ dial-mpc --example unitree_h1_jog
 
 After rollout completes, go to `127.0.0.1:5000` to visualize the rollouts.
 
+#### Wolf examples (standing -> trot)
+
+This repository also includes Wolf examples designed for quick MPPI demos in
+the same synchronous flow:
+
+```bash
+# 1) Build/update Wolf model XML from URDF
+python3 dial_mpc/models/wolf/build_mjx_model.py --skip-check
+
+# 2) Standing-only demo
+dial-mpc --example wolf_stand
+python3 dial_mpc/scripts/verify_wolf_stand.py
+
+# 3) Forward trot demo
+dial-mpc --example wolf_trot
+python3 dial_mpc/scripts/verify_wolf_trot.py
+```
+
+Notes:
+
+- Wolf mesh references come from `URDF/Wolf/` in the parent repository.
+- If Wolf URDF joint limits or geometry are updated, re-run
+  `build_mjx_model.py` before running examples.
+- Wolf examples are simulation-only (`dial-mpc` synchronous mode), not
+  `dial-mpc-real`.
+
 ## Asynchronous Simulation
 
 The asynchronous simulation is meant to test the algorithm before Sim2Real. The simulation rolls out in real-time (or scaled by `real_time_factor`). DIAL-MPC will encounter delay in this case.
