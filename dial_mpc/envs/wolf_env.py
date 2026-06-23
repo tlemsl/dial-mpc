@@ -21,14 +21,24 @@ from dial_mpc.utils.function_utils import global_to_body_velocity, get_foot_step
 from dial_mpc.utils.io_utils import get_model_path
 
 # Gait scaling vs Unitree Go2 (mjx_go2_force.xml / unitree_go2_env trot).
-# HFE front-back span: Go2 hip bodies x=±0.1934 m -> 0.3868 m;
-# Wolf URDF HFE_front_* x≈0.4125, HFE_back_* x≈-0.3915 -> 0.8040 m.
+#
+# Body (HFE front-back x-span, URDF FK at zero joint angles):
+#   Go2 hip bodies x=±0.1934 m -> 0.3868 m
+#   Wolf HFE_front_* x≈0.4125, HFE_back_* x≈-0.3915 -> 0.8040 m
+#
+# Leg (sum of |joint origin| along HFE->foot chain; avoids bent home pose):
+#   Go2 MJCF thigh+calf offsets -> 0.426 m
+#   Wolf URDF FL (KFE+foot) 0.739 m, BL (KFE+AFE+foot) 0.818 m -> mean 0.779 m
 _GO2_HFE_SPAN = 0.3868
 _WOLF_HFE_SPAN = 0.8040
-_GO2_LEG_LEN = 0.5215  # hip offset + thigh + calf (Go2 MJCF)
-_WOLF_LEG_LEN = 0.5576  # HFE->foot FL chain at URDF zero pose
+_GO2_LEG_LEN = 0.4260
+_WOLF_LEG_LEN_FRONT = 0.7390
+_WOLF_LEG_LEN_BACK = 0.8182
+_WOLF_LEG_LEN = 0.7786  # mean; kept for walk / legacy trot
 _CADENCE_SCALE = _GO2_HFE_SPAN / _WOLF_HFE_SPAN
 _LEG_SCALE = _WOLF_LEG_LEN / _GO2_LEG_LEN
+_LEG_SCALE_FRONT = _WOLF_LEG_LEN_FRONT / _GO2_LEG_LEN
+_LEG_SCALE_BACK = _WOLF_LEG_LEN_BACK / _GO2_LEG_LEN
 # Go2 trot @ 0.8 m/s uses cadence 2.0 Hz -> stride 0.4 m/cycle; scale by body length.
 _STRIDE_NOMINAL = (0.8 / 2.0) * (_WOLF_HFE_SPAN / _GO2_HFE_SPAN)
 
@@ -39,6 +49,23 @@ def _wolf_trot_params(vx: float) -> jnp.ndarray:
     cadence = vx / _STRIDE_NOMINAL
     amplitude = 0.08 * _LEG_SCALE + 0.002 * max(0.0, vx - 0.8)
     return jnp.array([duty, cadence, amplitude])
+
+
+def _wolf_trot_per_leg_amps(vx: float) -> jnp.ndarray:
+    """Per-foot swing height: front legs are 3-DOF with weaker +act lift near home pose."""
+    base = 0.08 + 0.002 * max(0.0, vx - 0.8)
+    front = base * _LEG_SCALE_FRONT * 0.82
+    back = base * _LEG_SCALE_BACK * 0.95
+    return jnp.array([front, front, back, back])
+
+
+def _wolf_trot_v20_params() -> jnp.ndarray:
+    # Tuned for 2 m/s: slower cadence + longer stance; front amp reduced vs back.
+    return jnp.array([0.50, 1.4, 0.0])
+
+
+def _wolf_trot_v20_amps() -> jnp.ndarray:
+    return jnp.array([0.10, 0.10, 0.14, 0.14])
 
 
 def _wolf_walk_params() -> jnp.ndarray:
@@ -100,17 +127,24 @@ class WolfEnv(BaseEnv):
             "trot_v70": _trot_phase,
         }
         self._gait_params = {
-            # duty_ratio, cadence (Hz), amplitude (m) — scaled from Go2 via HFE span
+            # duty_ratio, cadence (Hz), amplitude scalar fallback (m)
             "stand": jnp.array([1.0, 1.0, 0.0]),
             "walk": _wolf_walk_params(),
             "trot": _wolf_trot_params(2.0),
             "trot_v08": _wolf_trot_params(0.8),
-            "trot_v20": _wolf_trot_params(2.0),
+            "trot_v20": _wolf_trot_v20_params(),
             "trot_v30": _wolf_trot_params(3.0),
             "trot_v40": _wolf_trot_params(4.0),
             "trot_v50": _wolf_trot_params(5.0),
             "trot_v60": _wolf_trot_params(6.0),
             "trot_v70": _wolf_trot_params(7.0),
+        }
+        self._gait_amps = {
+            "trot_v20": _wolf_trot_v20_amps(),
+        }
+        self._gait_leg_weights = {
+            # FL, FR, BL, BR — front 3-DOF legs need stronger gait tracking
+            "trot_v20": jnp.array([2.0, 2.0, 1.0, 1.0]),
         }
         if self._gait not in self._gait_params:
             raise ValueError(f"Unsupported gait '{self._gait}'")
@@ -144,7 +178,8 @@ class WolfEnv(BaseEnv):
             ]
         )
         self._action_delta = jnp.array(
-            [0.25, 0.45, 0.35, 0.25, 0.45, 0.35, 0.35, 0.55, 0.45, 0.35, 0.35, 0.55, 0.45, 0.35]
+            # Front HFE/KFE boosted: home pose lifts feet mainly via negative act.
+            [0.30, 0.70, 0.55, 0.30, 0.70, 0.55, 0.35, 0.55, 0.45, 0.35, 0.35, 0.55, 0.45, 0.35]
         )
 
         feet_site = ["FL_foot", "FR_foot", "BL_foot", "BR_foot"]
@@ -235,12 +270,19 @@ class WolfEnv(BaseEnv):
         )
 
         z_feet = pipeline_state.site_xpos[self._feet_site_id][:, 2]
-        duty_ratio, cadence, amplitude = self._gait_params[self._gait]
+        duty_ratio, cadence, amplitude_scalar = self._gait_params[self._gait]
         phases = self._gait_phase[self._gait]
+        amplitude = self._gait_amps.get(
+            self._gait,
+            jnp.full(4, amplitude_scalar),
+        )
         z_feet_tar = get_foot_step(
             duty_ratio, cadence, amplitude, phases, state.info["step"] * self.dt
         )
-        reward_gaits = -jnp.sum(((z_feet_tar - z_feet) / 0.05) ** 2)
+        leg_weights = self._gait_leg_weights.get(self._gait, jnp.ones(4))
+        reward_gaits = -jnp.sum(
+            leg_weights * ((z_feet_tar - z_feet) / 0.05) ** 2
+        )
 
         pos = x.pos[self._torso_idx - 1]
         up = jnp.array([0.0, 0.0, 1.0])

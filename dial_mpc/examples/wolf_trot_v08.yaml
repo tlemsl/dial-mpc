@@ -21,7 +21,7 @@ leg_control: torque
 action_scale: 1.0
 model_scene: urdf2mjcf/wolf_convex_collision_noinertial_scene.xml
 
-# Wolf — body-scaled trot @ 0.8 m/s (duty 0.50, cadence 0.96 Hz, amplitude 0.086 m)
+# Wolf — body-scaled trot @ 0.8 m/s (duty 0.50, cadence 0.96 Hz, amplitude 0.146 m)
 default_vx: 0.8
 default_vy: 0.0
 default_vyaw: 0.0

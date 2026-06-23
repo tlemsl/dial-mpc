@@ -5,7 +5,7 @@ n_steps: 400
 
 env_name: wolf_walk
 Nsample: 2048
-Hsample: 16
+Hsample: 30
 Hnode: 4
 Ndiffuse: 2
 Ndiffuse_init: 10
@@ -21,7 +21,7 @@ leg_control: torque
 action_scale: 1.0
 model_scene: urdf2mjcf/wolf_convex_collision_noinertial_scene.xml
 
-# Wolf — body-scaled trot @ 3.0 m/s (duty 0.47, cadence 3.61 Hz, amplitude 0.090 m)
+# Wolf — body-scaled trot @ 3.0 m/s (duty 0.47, cadence 3.61 Hz, amplitude 0.151 m)
 default_vx: 3.0
 default_vy: 0.0
 default_vyaw: 0.0

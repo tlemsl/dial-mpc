@@ -20,7 +20,7 @@ def get_foot_step(duty_ratio, cadence, amplitude, phases, time):
     """
     Compute the foot step height.
     Args:
-        amplitude: The height of the step.
+        amplitude: scalar or per-leg (N,) swing height (m).
         cadence: The cadence of the step (per second).
         duty_ratio: The duty ratio of the step (% on the ground).
         phases: The phase of the step. Warps around 1. (N-dim where N is the number of legs)
@@ -35,9 +35,9 @@ def get_foot_step(duty_ratio, cadence, amplitude, phases, time):
         final_value = jnp.where(jnp.abs(value) >= 1e-6, jnp.abs(value), 0.0)
         return final_value
 
-    h_steps = amplitude * jax.vmap(step_height, in_axes=(None, 0, None))(
+    heights = jax.vmap(step_height, in_axes=(None, 0, None))(
         time * 2 * jnp.pi * cadence + jnp.pi,
         2 * jnp.pi * phases,
         duty_ratio,
     )
-    return h_steps
+    return amplitude * heights
