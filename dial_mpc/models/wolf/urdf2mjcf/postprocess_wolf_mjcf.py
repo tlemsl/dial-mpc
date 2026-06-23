@@ -93,20 +93,44 @@ def _ensure_foot_sites(root: ET.Element) -> int:
     return added
 
 
-def _primitive_spec_for_body(body_name: str) -> dict[str, str]:
+def _primitive_specs_for_body(body_name: str) -> list[dict[str, str]]:
+    """MJX-friendly sphere collisions: torso uses 3 spheres, one sphere per link."""
     if body_name == "base_link":
-        return {"type": "box", "size": "0.22 0.09 0.08", "contact": "1"}
+        # Wolf HFE span ~0.64 m (front x≈0.32, rear x≈-0.32); place spheres along x.
+        return [
+            {"size": "0.09", "pos": "0 0 0", "suffix": "center"},
+            {"size": "0.08", "pos": "0.28 0 0", "suffix": "front"},
+            {"size": "0.08", "pos": "-0.28 0 0", "suffix": "rear"},
+        ]
     if "Hip_" in body_name:
-        return {"type": "capsule", "fromto": "0 0 0 0 0 -0.10", "size": "0.03", "contact": "1"}
+        return [{"size": "0.03", "pos": "0 0 -0.05", "suffix": "mid"}]
     if "Thigh_" in body_name:
-        return {"type": "capsule", "fromto": "0 0 0 0 0 -0.20", "size": "0.028", "contact": "1"}
+        return [{"size": "0.028", "pos": "0 0 -0.10", "suffix": "mid"}]
     if "Shank_" in body_name:
-        return {"type": "capsule", "fromto": "0 0 0 0 0 -0.18", "size": "0.022", "contact": "1"}
+        return [{"size": "0.022", "pos": "0 0 -0.09", "suffix": "mid"}]
     if "Ankle_" in body_name:
-        return {"type": "capsule", "fromto": "0 0 0 0 0 -0.10", "size": "0.018", "contact": "1"}
+        return [{"size": "0.018", "pos": "0 0 -0.05", "suffix": "mid"}]
     if "Foot_" in body_name:
-        return {"type": "sphere", "size": "0.028", "contact": "1"}
-    return {"type": "sphere", "size": "0.03", "contact": "1"}
+        return [{"size": "0.028", "pos": "0 0 0", "suffix": "contact", "foot": "1"}]
+    return [{"size": "0.03", "pos": "0 0 0", "suffix": "mid"}]
+
+
+def _apply_sphere_collision_geom(geom: ET.Element, spec: dict[str, str]) -> None:
+    geom.attrib.pop("mesh", None)
+    geom.attrib.pop("fromto", None)
+    geom.set("class", "collision")
+    geom.set("contype", "0")
+    geom.set("conaffinity", "1")
+    geom.set("group", "3")
+    geom.set("type", "sphere")
+    geom.set("size", spec["size"])
+    geom.set("pos", spec["pos"])
+    if spec.get("foot"):
+        geom.set("condim", "3")
+        geom.set("friction", "0.7 0.02 0.01")
+    else:
+        geom.set("condim", "1")
+        geom.set("friction", "0.6 0.02 0.01")
 
 
 def _read_visual_mesh_by_link_from_urdf() -> dict[str, str]:
@@ -134,66 +158,94 @@ def _ensure_asset_mesh(root: ET.Element, mesh_name: str, mesh_file: str) -> None
         ET.SubElement(asset, "mesh", {"name": mesh_name, "file": mesh_file})
 
 
-def _convert_mesh_collision_to_visual_and_primitive(
-    root: ET.Element, visual_mesh_source: str
-) -> int:
+def _is_collision_geom(geom: ET.Element) -> bool:
+    name = geom.attrib.get("name", "")
+    if "_visual_" in name:
+        return False
+    if "_collision_" in name or name.endswith("_collision"):
+        return True
+    return geom.attrib.get("class") == "collision" and geom.attrib.get("type") != "mesh"
+
+
+def _ensure_visual_mesh_geom(
+    body: ET.Element,
+    body_name: str,
+    collision_geom: ET.Element,
+    root: ET.Element,
+    visual_mesh_source: str,
+    urdf_visual_mesh: dict[str, str],
+) -> None:
+    name = collision_geom.attrib.get("name", "")
+    mesh = collision_geom.attrib.get("mesh")
+    if mesh is None:
+        return
+    visual_name = name.replace("_collision_", "_visual_")
+    if body.find(f"./geom[@name='{visual_name}']") is not None:
+        return
+    visual_mesh_basename = urdf_visual_mesh.get(body_name)
+    if (
+        visual_mesh_source == "original"
+        and visual_mesh_basename is not None
+        and (WOLF_MESH_DIR / visual_mesh_basename).exists()
+    ):
+        visual_mesh_name = f"{body_name}_visual_orig"
+        visual_mesh_file = f"../../../../../../URDF/Wolf/meshes/{visual_mesh_basename}"
+        _ensure_asset_mesh(root, visual_mesh_name, visual_mesh_file)
+    else:
+        visual_mesh_name = mesh
+    visual_geom = ET.Element(
+        "geom",
+        {
+            "name": visual_name,
+            "type": "mesh",
+            "mesh": visual_mesh_name,
+            "contype": "0",
+            "conaffinity": "0",
+            "group": "2",
+        },
+    )
+    geom_idx = list(body).index(collision_geom)
+    body.insert(geom_idx, visual_geom)
+
+
+def _convert_collision_to_spheres(root: ET.Element, visual_mesh_source: str) -> int:
+    """Replace all collision geoms with MJX-friendly spheres (body: 3, links: 1 each)."""
     converted = 0
     urdf_visual_mesh = _read_visual_mesh_by_link_from_urdf()
     for body in root.findall(".//body"):
         body_name = body.attrib.get("name", "")
-        geoms = list(body.findall("geom"))
-        for geom in geoms:
-            name = geom.attrib.get("name", "")
-            mesh = geom.attrib.get("mesh")
-            if "collision" not in name or mesh is None:
-                continue
+        collision_geoms = [g for g in body.findall("geom") if _is_collision_geom(g)]
+        if not collision_geoms:
+            continue
 
-            visual_name = name.replace("_collision_", "_visual_")
-            has_visual = body.find(f"./geom[@name='{visual_name}']") is not None
-            if not has_visual:
-                visual_mesh_basename = urdf_visual_mesh.get(body_name)
-                if (
-                    visual_mesh_source == "original"
-                    and visual_mesh_basename is not None
-                    and (WOLF_MESH_DIR / visual_mesh_basename).exists()
-                ):
-                    visual_mesh_name = f"{body_name}_visual_orig"
-                    visual_mesh_file = f"../../../../../../URDF/Wolf/meshes/{visual_mesh_basename}"
-                    _ensure_asset_mesh(root, visual_mesh_name, visual_mesh_file)
-                else:
-                    visual_mesh_name = mesh
-                visual_geom = ET.Element(
-                    "geom",
-                    {
-                        "name": visual_name,
-                        "type": "mesh",
-                        "mesh": visual_mesh_name,
-                        "contype": "0",
-                        "conaffinity": "0",
-                        "group": "2",
-                    },
-                )
-                geom_idx = list(body).index(geom)
-                body.insert(geom_idx, visual_geom)
+        primary = collision_geoms[0]
+        _ensure_visual_mesh_geom(
+            body, body_name, primary, root, visual_mesh_source, urdf_visual_mesh
+        )
 
-            spec = _primitive_spec_for_body(body_name)
-            geom.attrib.pop("mesh", None)
-            geom.set("class", "collision")
-            geom.set("contype", "0")
-            geom.set("conaffinity", spec["contact"])
-            geom.set("group", "3")
-            geom.set("type", spec["type"])
-            geom.set("size", spec["size"])
-            if spec["type"] == "sphere":
-                geom.attrib.pop("fromto", None)
-                geom.set("condim", "3")
-                geom.set("friction", "0.7 0.02 0.01")
-            else:
-                if "fromto" in spec:
-                    geom.set("fromto", spec["fromto"])
-                geom.set("condim", "1")
-                geom.set("friction", "0.6 0.02 0.01")
-            converted += 1
+        specs = _primitive_specs_for_body(body_name)
+        base_collision_name = primary.attrib.get("name", f"{body_name}_collision")
+        for suffix in ("_center", "_front", "_rear", "_mid", "_contact"):
+            if base_collision_name.endswith(suffix):
+                base_collision_name = base_collision_name[: -len(suffix)]
+                break
+
+        _apply_sphere_collision_geom(primary, specs[0])
+        primary.set("name", f"{base_collision_name}_{specs[0]['suffix']}")
+
+        for extra in collision_geoms[1:]:
+            body.remove(extra)
+
+        geom_idx = list(body).index(primary)
+        for idx, extra_spec in enumerate(specs[1:], start=1):
+            extra_geom = ET.Element(
+                "geom",
+                {"name": f"{base_collision_name}_{extra_spec['suffix']}"},
+            )
+            _apply_sphere_collision_geom(extra_geom, extra_spec)
+            body.insert(geom_idx + idx, extra_geom)
+
+        converted += len(specs)
     return converted
 
 
@@ -234,9 +286,7 @@ def main() -> None:
     patched = _patch_motor_ctrlrange(root)
     patched_joints = _patch_joint_dynamics(root)
     added_sites = _ensure_foot_sites(root)
-    converted_collision = _convert_mesh_collision_to_visual_and_primitive(
-        root, args.visual_mesh_source
-    )
+    converted_collision = _convert_collision_to_spheres(root, args.visual_mesh_source)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     tree.write(args.output, encoding="utf-8", xml_declaration=False)
