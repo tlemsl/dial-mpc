@@ -12,7 +12,7 @@
 
   <compiler angle="radian" meshdir="." balanceinertia="true" />
 
-  <visual>
+  <option iterations="2" ls_iterations="5" gravity="0 0 -9.81"><flag eulerdamp="disable" /></option><visual>
     <global offwidth="3840" offheight="2160" />
   </visual>
 

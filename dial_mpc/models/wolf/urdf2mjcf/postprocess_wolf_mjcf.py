@@ -94,9 +94,8 @@ def _ensure_foot_sites(root: ET.Element) -> int:
 
 
 def _primitive_specs_for_body(body_name: str) -> list[dict[str, str]]:
-    """MJX-friendly sphere collisions: torso uses 3 spheres, one sphere per link."""
+    """MJX-friendly sphere collisions: torso 3 spheres, one sphere per link."""
     if body_name == "base_link":
-        # Wolf HFE span ~0.64 m (front x≈0.32, rear x≈-0.32); place spheres along x.
         return [
             {"size": "0.09", "pos": "0 0 0", "suffix": "center"},
             {"size": "0.08", "pos": "0.28 0 0", "suffix": "front"},
@@ -209,7 +208,7 @@ def _ensure_visual_mesh_geom(
 
 
 def _convert_collision_to_spheres(root: ET.Element, visual_mesh_source: str) -> int:
-    """Replace all collision geoms with MJX-friendly spheres (body: 3, links: 1 each)."""
+    """Replace all collision geoms with MJX-friendly spheres (body: 3, one per link)."""
     converted = 0
     urdf_visual_mesh = _read_visual_mesh_by_link_from_urdf()
     for body in root.findall(".//body"):
@@ -224,6 +223,10 @@ def _convert_collision_to_spheres(root: ET.Element, visual_mesh_source: str) -> 
         )
 
         specs = _primitive_specs_for_body(body_name)
+        if not specs:
+            for geom in collision_geoms:
+                body.remove(geom)
+            continue
         base_collision_name = primary.attrib.get("name", f"{body_name}_collision")
         for suffix in ("_center", "_front", "_rear", "_mid", "_contact"):
             if base_collision_name.endswith(suffix):
@@ -247,6 +250,30 @@ def _convert_collision_to_spheres(root: ET.Element, visual_mesh_source: str) -> 
 
         converted += len(specs)
     return converted
+
+
+def _apply_mjx_solver_option(root: ET.Element) -> bool:
+    """Match Go2 MJX settings: light solver + no euler damping."""
+    for option in root.findall("option"):
+        root.remove(option)
+    option = ET.Element(
+        "option",
+        {
+            "iterations": "2",
+            "ls_iterations": "5",
+            "gravity": "0 0 -9.81",
+        },
+    )
+    ET.SubElement(option, "flag", {"eulerdamp": "disable"})
+    insert_at = 0
+    for idx, child in enumerate(root):
+        if child.tag == "compiler":
+            insert_at = idx + 1
+            break
+        if child.tag in ("default", "option"):
+            insert_at = idx + 1
+    root.insert(insert_at, option)
+    return True
 
 
 def _write_scene(scene_path: Path, model_name: str) -> None:
@@ -287,6 +314,7 @@ def main() -> None:
     patched_joints = _patch_joint_dynamics(root)
     added_sites = _ensure_foot_sites(root)
     converted_collision = _convert_collision_to_spheres(root, args.visual_mesh_source)
+    applied_mjx_option = _apply_mjx_solver_option(root)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     tree.write(args.output, encoding="utf-8", xml_declaration=False)
@@ -300,6 +328,7 @@ def main() -> None:
     print(f"Patched joint damping/armature: {patched_joints}")
     print(f"Added foot sites: {added_sites}")
     print(f"Converted mesh collision geoms: {converted_collision}")
+    print(f"Applied MJX solver option: {applied_mjx_option}")
 
 
 if __name__ == "__main__":
