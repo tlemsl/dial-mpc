@@ -20,6 +20,34 @@ from dial_mpc.envs.base_env import BaseEnv, BaseEnvConfig
 from dial_mpc.utils.function_utils import global_to_body_velocity, get_foot_step
 from dial_mpc.utils.io_utils import get_model_path
 
+# Gait scaling vs Unitree Go2 (mjx_go2_force.xml / unitree_go2_env trot).
+# HFE front-back span: Go2 hip bodies x=±0.1934 m -> 0.3868 m;
+# Wolf URDF HFE_front_* x≈0.4125, HFE_back_* x≈-0.3915 -> 0.8040 m.
+_GO2_HFE_SPAN = 0.3868
+_WOLF_HFE_SPAN = 0.8040
+_GO2_LEG_LEN = 0.5215  # hip offset + thigh + calf (Go2 MJCF)
+_WOLF_LEG_LEN = 0.5576  # HFE->foot FL chain at URDF zero pose
+_CADENCE_SCALE = _GO2_HFE_SPAN / _WOLF_HFE_SPAN
+_LEG_SCALE = _WOLF_LEG_LEN / _GO2_LEG_LEN
+# Go2 trot @ 0.8 m/s uses cadence 2.0 Hz -> stride 0.4 m/cycle; scale by body length.
+_STRIDE_NOMINAL = (0.8 / 2.0) * (_WOLF_HFE_SPAN / _GO2_HFE_SPAN)
+
+
+def _wolf_trot_params(vx: float) -> jnp.ndarray:
+    """Scale Go2-style trot to Wolf geometry: lower cadence, higher duty & amplitude."""
+    duty = 0.504 - 0.015 * max(0.0, vx - 0.8)
+    cadence = vx / _STRIDE_NOMINAL
+    amplitude = 0.08 * _LEG_SCALE + 0.002 * max(0.0, vx - 0.8)
+    return jnp.array([duty, cadence, amplitude])
+
+
+def _wolf_walk_params() -> jnp.ndarray:
+    go2_walk = (0.75, 1.0, 0.08)
+    duty = go2_walk[0] + 0.03 * (_WOLF_HFE_SPAN / _GO2_HFE_SPAN - 1.0)
+    cadence = go2_walk[1] * _CADENCE_SCALE
+    amplitude = go2_walk[2] * _LEG_SCALE
+    return jnp.array([duty, cadence, amplitude])
+
 
 @dataclass
 class WolfEnvConfig(BaseEnvConfig):
@@ -58,16 +86,31 @@ class WolfEnv(BaseEnv):
         self._config = config
         self._foot_radius = 0.022
         self._gait = config.gait
+        _trot_phase = jnp.array([0.0, 0.5, 0.5, 0.0])
         self._gait_phase = {
             "stand": jnp.zeros(4),
             "walk": jnp.array([0.0, 0.5, 0.75, 0.25]),
-            "trot": jnp.array([0.0, 0.5, 0.5, 0.0]),
+            "trot": _trot_phase,
+            "trot_v08": _trot_phase,
+            "trot_v20": _trot_phase,
+            "trot_v30": _trot_phase,
+            "trot_v40": _trot_phase,
+            "trot_v50": _trot_phase,
+            "trot_v60": _trot_phase,
+            "trot_v70": _trot_phase,
         }
         self._gait_params = {
-            # ratio, cadence, amplitude
+            # duty_ratio, cadence (Hz), amplitude (m) — scaled from Go2 via HFE span
             "stand": jnp.array([1.0, 1.0, 0.0]),
-            "walk": jnp.array([0.75, 1.0, 0.06]),
-            "trot": jnp.array([0.45, 1.5, 0.07]),
+            "walk": _wolf_walk_params(),
+            "trot": _wolf_trot_params(2.0),
+            "trot_v08": _wolf_trot_params(0.8),
+            "trot_v20": _wolf_trot_params(2.0),
+            "trot_v30": _wolf_trot_params(3.0),
+            "trot_v40": _wolf_trot_params(4.0),
+            "trot_v50": _wolf_trot_params(5.0),
+            "trot_v60": _wolf_trot_params(6.0),
+            "trot_v70": _wolf_trot_params(7.0),
         }
         if self._gait not in self._gait_params:
             raise ValueError(f"Unsupported gait '{self._gait}'")

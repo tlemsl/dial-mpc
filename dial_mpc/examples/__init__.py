@@ -7,6 +7,13 @@ examples = [
     "unitree_go2_crate_climb",
     "wolf_stand",
     "wolf_trot",
+    "wolf_trot_v08",
+    "wolf_trot_v20",
+    "wolf_trot_v30",
+    "wolf_trot_v40",
+    "wolf_trot_v50",
+    "wolf_trot_v60",
+    "wolf_trot_v70",
     "allegro_reorient",
 ]
 
