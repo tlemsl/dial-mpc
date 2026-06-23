@@ -1,7 +1,7 @@
 # DIAL-MPC — Wolf trot @ 3.0 m/s
 seed: 0
 output_dir: wolf_trot_v30
-n_steps: 400
+n_steps: 500
 
 env_name: wolf_walk
 Nsample: 2048
@@ -21,9 +21,9 @@ leg_control: torque
 action_scale: 1.0
 model_scene: urdf2mjcf/wolf_convex_collision_noinertial_scene.xml
 
-# Wolf — body-scaled trot @ 3.0 m/s (duty 0.47, cadence 3.61 Hz, amplitude 0.151 m)
+# Wolf @ 3.0 m/s — validated: duty 0.40, cadence 2.1 Hz, amp FL/FR 0.11 BL/BR 0.15 m
 default_vx: 3.0
 default_vy: 0.0
 default_vyaw: 0.0
-ramp_up_time: 2.5
+ramp_up_time: 3.5
 gait: trot_v30

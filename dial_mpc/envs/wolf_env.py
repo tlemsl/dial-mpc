@@ -68,6 +68,15 @@ def _wolf_trot_v20_amps() -> jnp.ndarray:
     return jnp.array([0.10, 0.10, 0.14, 0.14])
 
 
+def _wolf_trot_v30_params() -> jnp.ndarray:
+    # Tuned for 3 m/s: cadence scaled from validated v20 (1.4 Hz @ 2 m/s), not _wolf_trot_params.
+    return jnp.array([0.40, 2.1, 0.0])
+
+
+def _wolf_trot_v30_amps() -> jnp.ndarray:
+    return jnp.array([0.11, 0.11, 0.15, 0.15])
+
+
 def _wolf_walk_params() -> jnp.ndarray:
     go2_walk = (0.75, 1.0, 0.08)
     duty = go2_walk[0] + 0.03 * (_WOLF_HFE_SPAN / _GO2_HFE_SPAN - 1.0)
@@ -133,7 +142,7 @@ class WolfEnv(BaseEnv):
             "trot": _wolf_trot_params(2.0),
             "trot_v08": _wolf_trot_params(0.8),
             "trot_v20": _wolf_trot_v20_params(),
-            "trot_v30": _wolf_trot_params(3.0),
+            "trot_v30": _wolf_trot_v30_params(),
             "trot_v40": _wolf_trot_params(4.0),
             "trot_v50": _wolf_trot_params(5.0),
             "trot_v60": _wolf_trot_params(6.0),
@@ -141,10 +150,12 @@ class WolfEnv(BaseEnv):
         }
         self._gait_amps = {
             "trot_v20": _wolf_trot_v20_amps(),
+            "trot_v30": _wolf_trot_v30_amps(),
         }
         self._gait_leg_weights = {
             # FL, FR, BL, BR — front 3-DOF legs need stronger gait tracking
             "trot_v20": jnp.array([2.0, 2.0, 1.0, 1.0]),
+            "trot_v30": jnp.array([2.0, 2.0, 1.0, 1.0]),
         }
         if self._gait not in self._gait_params:
             raise ValueError(f"Unsupported gait '{self._gait}'")
