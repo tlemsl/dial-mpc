@@ -24,6 +24,7 @@ import dial_mpc.envs as dial_envs
 from dial_mpc.utils.io_utils import get_example_path, load_dataclass_from_dict
 from dial_mpc.examples import examples
 from dial_mpc.core.dial_config import DialConfig
+from dial_mpc.utils.rollout_export import export_rollout_npz
 
 plt.style.use("science")
 
@@ -236,6 +237,7 @@ def main():
     rews = []
     rews_plan = []
     rollout = []
+    rollout_states = []
     state = state_init
     us = []
     infos = []
@@ -244,6 +246,7 @@ def main():
             # forward single step
             state = step_env(state, Y0[0])
             rollout.append(state.pipeline_state)
+            rollout_states.append(state)
             rews.append(state.reward)
             us.append(Y0[0])
 
@@ -321,6 +324,18 @@ def main():
     xdata = jnp.array(xdata)
     jnp.save(os.path.join(dial_config.output_dir, f"{timestamp}_states"), data)
     jnp.save(os.path.join(dial_config.output_dir, f"{timestamp}_predictions"), xdata)
+
+    rollout_npz = os.path.join(dial_config.output_dir, f"{timestamp}_rollout.npz")
+    export_rollout_npz(
+        rollout_npz,
+        rollout_states,
+        rews,
+        dt=float(env.dt),
+        nu=int(mbdpi.nu),
+        env_name=dial_config.env_name,
+        example_name=args.example or "",
+    )
+    print(f"Saved rollout analysis: {rollout_npz}")
 
     @app.route("/")
     def index():

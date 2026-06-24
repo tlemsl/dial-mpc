@@ -78,12 +78,21 @@ def _wolf_trot_v30_amps() -> jnp.ndarray:
 
 
 def _wolf_trot_v40_params() -> jnp.ndarray:
-    # Initial tune for 4 m/s: cadence from v20 scale (1.4 Hz @ 2 m/s → 2.8 Hz).
+    # Tuned for 4 m/s: cadence from v20 scale (1.4 Hz @ 2 m/s → 2.8 Hz).
     return jnp.array([0.38, 2.8, 0.0])
 
 
 def _wolf_trot_v40_amps() -> jnp.ndarray:
     return jnp.array([0.12, 0.12, 0.16, 0.16])
+
+
+def _wolf_trot_v50_params() -> jnp.ndarray:
+    # Tuned for 5 m/s: cadence from v20 scale (1.4 Hz @ 2 m/s → 3.5 Hz).
+    return jnp.array([0.35, 3.5, 0.0])
+
+
+def _wolf_trot_v50_amps() -> jnp.ndarray:
+    return jnp.array([0.13, 0.13, 0.17, 0.17])
 
 
 def _wolf_walk_params() -> jnp.ndarray:
@@ -153,7 +162,7 @@ class WolfEnv(BaseEnv):
             "trot_v20": _wolf_trot_v20_params(),
             "trot_v30": _wolf_trot_v30_params(),
             "trot_v40": _wolf_trot_v40_params(),
-            "trot_v50": _wolf_trot_params(5.0),
+            "trot_v50": _wolf_trot_v50_params(),
             "trot_v60": _wolf_trot_params(6.0),
             "trot_v70": _wolf_trot_params(7.0),
         }
@@ -161,12 +170,14 @@ class WolfEnv(BaseEnv):
             "trot_v20": _wolf_trot_v20_amps(),
             "trot_v30": _wolf_trot_v30_amps(),
             "trot_v40": _wolf_trot_v40_amps(),
+            "trot_v50": _wolf_trot_v50_amps(),
         }
         self._gait_leg_weights = {
             # FL, FR, BL, BR — front 3-DOF legs need stronger gait tracking
             "trot_v20": jnp.array([2.0, 2.0, 1.0, 1.0]),
             "trot_v30": jnp.array([2.0, 2.0, 1.0, 1.0]),
             "trot_v40": jnp.array([2.0, 2.0, 1.0, 1.0]),
+            "trot_v50": jnp.array([2.0, 2.0, 1.0, 1.0]),
         }
         if self._gait not in self._gait_params:
             raise ValueError(f"Unsupported gait '{self._gait}'")
@@ -291,7 +302,11 @@ class WolfEnv(BaseEnv):
             ang_vel_tar,
         )
 
-        z_feet = pipeline_state.site_xpos[self._feet_site_id][:, 2]
+        foot_pos = pipeline_state.site_xpos[self._feet_site_id]
+        foot_contact_z = foot_pos[:, 2] - self._foot_radius
+        foot_contact = foot_contact_z < 1e-3
+
+        z_feet = foot_pos[:, 2]
         duty_ratio, cadence, amplitude_scalar = self._gait_params[self._gait]
         phases = self._gait_phase[self._gait]
         amplitude = self._gait_amps.get(
@@ -350,6 +365,9 @@ class WolfEnv(BaseEnv):
         state.info["rng"] = rng
         state.info["z_feet"] = z_feet
         state.info["z_feet_tar"] = z_feet_tar
+        state.info["foot_contact"] = foot_contact
+        state.info["last_contact"] = foot_contact
+        state.info["vel_body"] = vb
 
         return state.replace(pipeline_state=pipeline_state, obs=obs, reward=reward, done=done)
 
