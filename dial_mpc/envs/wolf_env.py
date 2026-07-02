@@ -252,7 +252,7 @@ class WolfEnv(BaseEnv):
         pipeline_state = self.pipeline_init(self._init_q, jnp.zeros(self._nv))
         state_info = {
             "rng": rng,
-            "pos_tar": jnp.array([0.0, 0.0, 0.80]),
+            "pos_tar": jnp.array([0.0, 0.0, 0.60]),
             "vel_tar": jnp.array([0.0, 0.0, 0.0]),
             "ang_vel_tar": jnp.array([0.0, 0.0, 0.0]),
             "yaw_tar": 0.0,
@@ -262,6 +262,8 @@ class WolfEnv(BaseEnv):
             "randomize_target": self._config.randomize_tasks,
             "last_contact": jnp.zeros(4, dtype=jnp.bool_),
             "feet_air_time": jnp.zeros(4),
+            "foot_contact": jnp.zeros(4, dtype=jnp.bool_),
+            "vel_body": jnp.zeros(3),
         }
         obs = self._get_obs(pipeline_state, state_info)
         reward, done = jnp.zeros(2)
@@ -345,13 +347,13 @@ class WolfEnv(BaseEnv):
         reward_energy = -jnp.sum(jnp.maximum(ctrl * qvel_all[6:] / 300.0, 0.0) ** 2)
 
         reward = (
-            reward_gaits * (0.1 if self._gait == "stand" else 0.15)
-            + reward_upright * 0.5
+            # reward_gaits * (0.1 if self._gait == "stand" else 0.15)
+            reward_upright * 0.8
             + reward_yaw * 0.3
-            + reward_vel * 1.0
+            + reward_vel * 1.2
             + reward_ang_vel * 1.0
             + reward_height * 1.0
-            + reward_energy * 0.0
+            + reward_energy * 0.001
         )
 
         joint_angles = getattr(pipeline_state, "q", getattr(pipeline_state, "qpos", self._init_q))[7:]
