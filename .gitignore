@@ -252,3 +252,28 @@ AMENT_IGNORE
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,c++,python,ros2
 
 dial_mpc_ws/
+
+# Go2 gait campaign: keep yaml/scripts/docs only (no rollouts / packages)
+Go2_Gait_Patterns/**/run_vx*/
+Go2_Gait_Patterns/**/tune/run_*/
+Go2_Gait_Patterns/**/archive_baseline/
+Go2_Gait_Patterns/**/archive_*/
+Go2_Gait_Patterns/ToPhd_JH/
+Go2_Gait_Patterns/ToPhd_JH.zip
+Go2_Gait_Patterns/*.zip
+Go2_Gait_Patterns/_logs/
+Go2_Gait_Patterns/_analysis/
+Go2_Gait_Patterns/**/*_rollout.npz
+Go2_Gait_Patterns/**/*_metrics.npz
+Go2_Gait_Patterns/**/*_states.npy
+Go2_Gait_Patterns/**/*_predictions.npy
+Go2_Gait_Patterns/**/*_brax_visualization.html
+Go2_Gait_Patterns/**/*.html
+Go2_Gait_Patterns/**/*.canvas.tsx
+Go2_Gait_Patterns/**/*.png
+Go2_Gait_Patterns/**/*.csv
+Go2_Gait_Patterns/**/*.json
+# Wolf / example runtime dumps at submodule root
+wolf_*/
+unitree_go2_*/
+allegro_*/

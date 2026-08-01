@@ -192,6 +192,11 @@ def main():
         default=None,
         help="Custom environment to import dynamically",
     )
+    parser.add_argument(
+        "--no-server",
+        action="store_true",
+        help="Save HTML/NPZ then exit (skip Flask viz server; for batch runs)",
+    )
     args = parser.parse_args()
 
     if args.list_examples:
@@ -334,8 +339,15 @@ def main():
         nu=int(mbdpi.nu),
         env_name=dial_config.env_name,
         example_name=args.example or "",
+        gait=str(getattr(env_config, "gait", "") or ""),
+        default_vx=float(getattr(env_config, "default_vx", float("nan"))),
+        steady_t0=float(getattr(env_config, "ramp_up_time", 1.0)),
     )
     print(f"Saved rollout analysis: {rollout_npz}")
+
+    if args.no_server:
+        print("Skipping Flask server (--no-server)")
+        return
 
     @app.route("/")
     def index():

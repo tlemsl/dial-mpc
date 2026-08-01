@@ -31,6 +31,13 @@ class UnitreeGo2EnvConfig(BaseEnvConfig):
     default_vyaw: float = 0.0
     ramp_up_time: float = 2.0
     gait: str = "trot"
+    # Optional overrides for active gait (<0 keeps built-in table).
+    gait_duty: float = -1.0
+    gait_cadence: float = -1.0
+    gait_amplitude: float = -1.0
+    # Reward weights (walk tune: raise gaits / pitch to stop front-bound).
+    reward_gaits: float = 0.1
+    reward_pitch: float = 0.0
 
 
 class UnitreeGo2Env(BaseEnv):
@@ -50,11 +57,22 @@ class UnitreeGo2Env(BaseEnv):
         self._gait_params = {
             #                  ratio, cadence, amplitude
             "stand": jnp.array([1.0, 1.0, 0.0]),
-            "walk": jnp.array([0.75, 1.0, 0.08]),
+            "walk": jnp.array([0.72, 1.8, 0.08]),  # tuned (was 0.75 / 1.0 Hz)
             "trot": jnp.array([0.45, 2, 0.08]),
-            "canter": jnp.array([0.4, 4, 0.06]),
+            "canter": jnp.array([0.55, 3.5, 0.10]),  # frozen gait-track (was 0.4 / 4 Hz / 0.06)
             "gallop": jnp.array([0.3, 3.5, 0.10]),
         }
+        base = self._gait_params[self._gait]
+        duty = config.gait_duty if config.gait_duty >= 0.0 else float(base[0])
+        cadence = (
+            config.gait_cadence if config.gait_cadence >= 0.0 else float(base[1])
+        )
+        amplitude = (
+            config.gait_amplitude if config.gait_amplitude >= 0.0 else float(base[2])
+        )
+        self._duty_ratio = jnp.asarray(duty)
+        self._cadence = jnp.asarray(cadence)
+        self._amplitude = jnp.asarray(amplitude)
 
         self._torso_idx = mujoco.mj_name2id(
             self.sys.mj_model, mujoco.mjtObj.mjOBJ_BODY.value, "base"
@@ -164,7 +182,11 @@ class UnitreeGo2Env(BaseEnv):
         # reward
         # gaits reward
         z_feet = pipeline_state.site_xpos[self._feet_site_id][:, 2]
-        duty_ratio, cadence, amplitude = self._gait_params[self._gait]
+        duty_ratio, cadence, amplitude = (
+            self._duty_ratio,
+            self._cadence,
+            self._amplitude,
+        )
         phases = self._gait_phase[self._gait]
         z_feet_tar = get_foot_step(
             duty_ratio, cadence, amplitude, phases, state.info["step"] * self.dt
@@ -213,6 +235,8 @@ class UnitreeGo2Env(BaseEnv):
         )
         reward_vel = -jnp.sum((vb[:2] - state.info["vel_tar"][:2]) ** 2)
         reward_ang_vel = -jnp.sum((ab[2] - state.info["ang_vel_tar"][2]) ** 2)
+        # penalize pitch rate (bounding / front-hop)
+        reward_pitch = -jnp.square(ab[1])
         # height reward
         reward_height = -jnp.sum(
             (x.pos[self._torso_idx - 1, 2] - state.info["pos_tar"][2]) ** 2
@@ -225,11 +249,12 @@ class UnitreeGo2Env(BaseEnv):
         reward_alive = 1.0 - state.done
         # reward
         reward = (
-            reward_gaits * 0.1
+            reward_gaits * self._config.reward_gaits
             + reward_air_time * 0.0
             + reward_pos * 0.0
             + reward_upright * 0.5
             + reward_yaw * 0.3
+            + reward_pitch * self._config.reward_pitch
             # + reward_pose * 0.0
             + reward_vel * 1.0
             + reward_ang_vel * 1.0
@@ -254,6 +279,8 @@ class UnitreeGo2Env(BaseEnv):
         state.info["z_feet_tar"] = z_feet_tar
         state.info["feet_air_time"] *= ~contact_filt_mm
         state.info["last_contact"] = contact
+        state.info["foot_contact"] = contact
+        state.info["vel_body"] = vb
 
         state = state.replace(
             pipeline_state=pipeline_state, obs=obs, reward=reward, done=done
