@@ -28,6 +28,7 @@ if _ROOT not in sys.path:
 from dial_mpc.utils.go2_joints import (  # noqa: E402
     GO2_ETA,
     GO2_GEAR_RATIO_N,
+    GO2_KNEE_EXTRA_GEAR,
     GO2_MASS_KG,
     GO2_MOTOR_KM,
     GO2_MOTOR_KT,
@@ -99,6 +100,7 @@ def _print_summary(path: str) -> None:
         "CoT_elec",
         "motor_km",
         "gear_ratio_n",
+        "knee_extra_gear",
         "duty_ratio",
         "frac_drive",
         "frac_brake",
@@ -106,8 +108,8 @@ def _print_summary(path: str) -> None:
         if k in keys:
             print(f"  {k}: {d[k]}")
     print(
-        "  fields: P_joint, P_mech_*, I_est, P_elec=Σ(τ/(KM N))², CoT_*, "
-        "tau_abs_*, quad_*, duty_ratio, peak_tau*, ..."
+        "  fields: P_joint, P_mech_*, I_est, P_elec=Σ(τ/(KM N_j))² "
+        "(calf N_j=N·N_extra), CoT_*, tau_abs_*, quad_*, duty_ratio, ..."
     )
 
 
@@ -131,19 +133,25 @@ def main() -> None:
         "--gear-ratio-n",
         type=float,
         default=GO2_GEAR_RATIO_N,
-        help="Actuator gear ratio N (GO-M8010-6 default 6.33)",
+        help="Actuator planetary gear ratio N (GO-M8010-6 default 6.33)",
+    )
+    p.add_argument(
+        "--knee-extra-gear",
+        type=float,
+        default=GO2_KNEE_EXTRA_GEAR,
+        help="Extra calf gear after actuator (default 45.43/23.7≈1.916)",
     )
     p.add_argument(
         "--motor-kt",
         type=float,
         default=GO2_MOTOR_KT,
-        help="Legacy joint-side Kt; ignored when --motor-km and --gear-ratio-n set",
+        help="Legacy hip/thigh joint-side Kt; ignored when --motor-km and --gear-ratio-n set",
     )
     p.add_argument(
         "--motor-r",
         type=float,
         default=GO2_MOTOR_R,
-        help="Unused under P_elec=(τ/(KM N))²; kept for NPZ compat",
+        help="Unused under P_elec=(τ/(KM N_j))²; kept for NPZ compat",
     )
     p.add_argument("--eta", type=float, default=GO2_ETA)
     p.add_argument(
@@ -203,6 +211,7 @@ def main() -> None:
         motor_r=args.motor_r,
         motor_km=args.motor_km,
         gear_ratio_n=args.gear_ratio_n,
+        knee_extra_gear=args.knee_extra_gear,
         eta=args.eta,
         steady_t0=steady_t0,
     )

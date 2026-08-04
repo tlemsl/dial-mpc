@@ -109,32 +109,52 @@ dial-mpc --config unitree_go2_walk_vx0.5.yaml --no-server
 
 ## Motor electrical model (GO-M8010-6)
 
-Copper-loss proxy (same form as \(P_\mathrm{Elec}^\mathrm{Losses}=(\tau_M/K_M)^2\)):
+Copper-loss proxy (same form as \(P_\mathrm{Elec}^\mathrm{Losses}=(\tau_M/K_M)^2\)).
+Hip/thigh use actuator planetary only; **calf has an extra gear** after the actuator
+(\(\tau_\mathrm{max}^\mathrm{calf}=45.43\) vs \(\tau_\mathrm{max}^\mathrm{hip}=23.7\) Nm in MJCF/URDF):
 
 \[
+N_j=
+\begin{cases}
+N & \text{hip, thigh}\\
+N\,N_\mathrm{extra} & \text{calf}
+\end{cases}
+\qquad
 P_\mathrm{elec}
-=\sum_j\left(\frac{\tau_{\mathrm{motor},j}}{K_M}\right)^2
-=\sum_j\left(\frac{\tau_{\mathrm{joint},j}}{K_M N}\right)^2
+=\sum_j\left(\frac{\tau_{\mathrm{joint},j}}{K_M N_j}\right)^2
 =\sum_j I_j^2
 \]
 
 | Symbol | Value | Source |
 |--------|-------|--------|
-| \(N\) | **6.33** | Unitree GO-M8010-6 reduction |
-| \(K_t\) (joint) | **0.63895** Nm/A | Unitree datasheet (output-side; \(I_\mathrm{max}40A\approx\tau_\mathrm{max}\)) |
-| \(K_M\) (motor) | \(K_t/N\approx\) **0.10094** Nm/A | \(\tau_\mathrm{motor}=\tau_\mathrm{joint}/N\) |
+| \(N\) | **6.33** | Unitree GO-M8010-6 planetary |
+| \(N_\mathrm{extra}\) | **45.43/23.7 ≈ 1.916** | calf vs hip τ_max (MJCF knee ctrlrange) |
+| \(K_t\) (hip/thigh) | **0.63895** Nm/A | Unitree datasheet (actuator-output side) |
+| \(K_M\) (motor) | \(K_t/N\approx\) **0.10094** Nm/A | \(\tau_\mathrm{motor}=\tau_\mathrm{joint}/N_j\) |
 | \(m\) | 15 kg | CoT weight placeholder |
 | \(\eta\) | 0.8 | \(P_\mathrm{batt}\approx P_\mathrm{mech}/\eta\) only |
 
-Sim τ is **joint** torque → use \(\tau/(K_M N)\).  
+Sim τ is **joint** torque → use \(\tau/(K_M N_j)\). Same joint τ on the calf implies lower motor current than hip/thigh.  
 Note: formula as written has no \(R\) (∝ \(I^2\); not W unless \(R=1\,\Omega\)).
+
+**References (teardown / datasheet):**
+
+- [Simplexity — Unitree Go2 Motor Teardown](https://www.simplexitypd.com/blog/unitree-go2-motor-teardown/) (planetary ≈6.22:1; rotor-side Ke/Kt)
+- [Simplexity — Go2 Quadruped Teardown](https://www.simplexitypd.com/blog/unitree-go2-quadruped-robot-dog-teardown/)
+- [GO-M8010-6 Motor Manual](https://techshare.co.jp/faq/wp-content/uploads/2023/12/GO-M8010-6_Motor_Data_User_Manual_V1.0.pdf) (\(K_t\), \(N\), \(\tau_\mathrm{max}\))
+
+Handoff package `ToPhd_JH/` (gitignored) has the full Korean derivation in its README. Reanalyze after formula changes:
+
+```bash
+bash Go2_Gait_Patterns/reanalyze_all_power.sh
+```
 
 ## NPZ fields (5 groups)
 
 | Group | Keys |
 |-------|------|
 | 1 Mechanical | `P_joint`, `P_mech_pos`, `P_mech_abs`, `mean_P_mech_*` |
-| 2 Electrical | `I_est`, `P_joule`, `P_elec`, `P_batt_eta`, `motor_kt`, `motor_r`, `eta` |
+| 2 Electrical | `I_est`, `P_joule`, `P_elec`, `P_batt_eta`, `motor_kt`, `motor_kt_per_joint`, `motor_km`, `gear_ratio_n`, `knee_extra_gear`, `gear_ratio_per_joint`, `eta` |
 | 3 CoT | `CoT_pos`, `CoT_abs`, `CoT_elec`, `CoT_batt_eta`, `mean_vx_steady` |
 | 4 τ–ω | `tau`, `q_dot`, `tau_abs_p90/max`, `qdot_abs_p90/max`, `quad_q1..q4`, `frac_*`, `drive_mask`, `brake_mask` |
 | 5 Cycle | `foot_contact`, `duty_ratio`, `peak_tau`, `peak_tau_time`, `swing_mean_abs_qdot` |

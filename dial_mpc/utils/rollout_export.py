@@ -13,10 +13,12 @@ from dial_mpc.utils.go2_joints import (
     GO2_GEAR_RATIO_N,
     GO2_JOINT_FOOT_INDEX,
     GO2_JOINT_NAMES,
+    GO2_KNEE_EXTRA_GEAR,
     GO2_MASS_KG,
     GO2_MOTOR_KM,
     GO2_MOTOR_KT,
     GO2_MOTOR_R,
+    go2_joint_gear_ratios,
 )
 from dial_mpc.utils.wolf_joints import FOOT_NAMES, JOINT_FOOT_INDEX, WOLF_JOINT_NAMES
 
@@ -99,14 +101,15 @@ def compute_power_metrics(
     motor_r: float = GO2_MOTOR_R,
     motor_km: float = GO2_MOTOR_KM,
     gear_ratio_n: float = GO2_GEAR_RATIO_N,
+    knee_extra_gear: float = GO2_KNEE_EXTRA_GEAR,
     eta: float = GO2_ETA,
     steady_t0: float = 1.0,
 ) -> Dict[str, np.ndarray]:
     """Derive battery-proxy fields for the five analysis groups.
 
     1) Mechanical power: P_j=τ q̇, P_mech_pos / P_mech_abs
-    2) Electrical losses (Go2 actuator): P_elec = Σ (τ_j / (K_M N))²
-       with τ_motor = τ_joint / N  (Unitree GO-M8010-6)
+    2) Electrical losses (Go2): P_elec = Σ (τ_j / (K_M N_j))²
+       N_j = N_act (hip/thigh) or N_act·N_extra (calf extra gear)
     3) Cost of Transport over steady window
     4) τ–ω usage: |τ|,|q̇| percentiles + quadrant fractions
     5) Cycle: per-foot duty, swing |q̇|, peak-τ timing
@@ -121,13 +124,20 @@ def compute_power_metrics(
     p_mech_pos = np.sum(np.maximum(p_joint, 0.0), axis=1)
     p_mech_abs = np.sum(np.abs(p_joint), axis=1)
 
-    # P_Elec^Losses = (τ_motor / K_M)² = (τ_joint / (K_M N))²  per joint, summed.
-    # Sim τ is joint torque. K_M is motor-side; datasheet Kt_joint = K_M * N.
+    # P_Elec^Losses = (τ_motor / K_M)² = (τ_joint / (K_M N_j))² per joint.
+    # Hip/thigh: N_j = N_act. Calf: N_j = N_act · N_extra (post-actuator gear).
     km = float(motor_km)
     n_gear = float(gear_ratio_n)
-    kt_joint = km * n_gear if (km > 0.0 and n_gear > 0.0) else float(motor_kt)
-    i_est = tau / max(kt_joint, 1e-12)
-    p_elec = np.sum(i_est**2, axis=1)  # Σ (τ/(K_M N))²
+    n_extra = float(knee_extra_gear)
+    n_per_joint = np.asarray(go2_joint_gear_ratios(n_gear, n_extra), dtype=np.float64)
+    nu = int(tau.shape[1]) if tau.ndim == 2 else 0
+    if nu > 0 and n_per_joint.shape[0] != nu:
+        # Non-Go2 (e.g. Wolf): uniform actuator gear.
+        n_per_joint = np.full(nu, n_gear, dtype=np.float64)
+    kt_hip = km * n_gear if (km > 0.0 and n_gear > 0.0) else float(motor_kt)
+    kt_per_joint = km * n_per_joint if km > 0.0 else np.full_like(n_per_joint, float(motor_kt))
+    i_est = tau / np.maximum(kt_per_joint, 1e-12)
+    p_elec = np.sum(i_est**2, axis=1)  # Σ (τ/(K_M N_j))²
     p_joule = p_elec  # alias: copper-loss proxy (R≡1 in this formula)
     p_batt_eta = p_mech_pos / max(float(eta), 1e-9)
     _ = motor_r  # unused under losses formula; retained for CLI/NPZ compat
@@ -214,9 +224,12 @@ def compute_power_metrics(
         "steady_mask": steady,
         "mass_kg": np.asarray(mass_kg, dtype=np.float64),
         "g": np.asarray(g, dtype=np.float64),
-        "motor_kt": np.asarray(kt_joint, dtype=np.float64),
+        "motor_kt": np.asarray(kt_hip, dtype=np.float64),
+        "motor_kt_per_joint": np.asarray(kt_per_joint, dtype=np.float64),
         "motor_km": np.asarray(km, dtype=np.float64),
         "gear_ratio_n": np.asarray(n_gear, dtype=np.float64),
+        "knee_extra_gear": np.asarray(n_extra, dtype=np.float64),
+        "gear_ratio_per_joint": np.asarray(n_per_joint, dtype=np.float64),
         "motor_r": np.asarray(motor_r, dtype=np.float64),
         "eta": np.asarray(eta, dtype=np.float64),
         "steady_t0": np.asarray(steady_t0, dtype=np.float64),
@@ -258,6 +271,7 @@ def export_rollout_npz(
     motor_r: float = GO2_MOTOR_R,
     motor_km: float = GO2_MOTOR_KM,
     gear_ratio_n: float = GO2_GEAR_RATIO_N,
+    knee_extra_gear: float = GO2_KNEE_EXTRA_GEAR,
     eta: float = GO2_ETA,
     steady_t0: float = 1.0,
     include_power_metrics: bool = True,
@@ -340,6 +354,7 @@ def export_rollout_npz(
             motor_r=motor_r,
             motor_km=motor_km,
             gear_ratio_n=gear_ratio_n,
+            knee_extra_gear=knee_extra_gear,
             eta=eta,
             steady_t0=steady_t0,
         )
@@ -368,6 +383,7 @@ def enrich_rollout_npz_file(
     motor_r: float = GO2_MOTOR_R,
     motor_km: float = GO2_MOTOR_KM,
     gear_ratio_n: float = GO2_GEAR_RATIO_N,
+    knee_extra_gear: float = GO2_KNEE_EXTRA_GEAR,
     eta: float = GO2_ETA,
     steady_t0: float = 1.0,
 ) -> str:
@@ -414,6 +430,7 @@ def enrich_rollout_npz_file(
         motor_r=motor_r,
         motor_km=motor_km,
         gear_ratio_n=gear_ratio_n,
+        knee_extra_gear=knee_extra_gear,
         eta=eta,
         steady_t0=steady_t0,
     )
