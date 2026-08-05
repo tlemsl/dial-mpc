@@ -107,6 +107,31 @@ cd Go2_Gait_Patterns/walk
 dial-mpc --config unitree_go2_walk_vx0.5.yaml --no-server
 ```
 
+## Ground reaction force (GRF)
+
+Replay each cell’s `*_states.npy` in MuJoCo (`mjx_scene_force.xml`), sum
+`mj_contactForce` on floor–foot contacts (`FL/FR/RL/RR`). \(F_z>0\) = upward on robot.
+
+```bash
+# needs mujoco (e.g. nvidia-ros2)
+cd /workspace/Documents/wolf-quadruped/MPC/dial-mpc
+python3 Go2_Gait_Patterns/plot_go2_grf.py
+```
+
+Outputs (gitignored under `_analysis/`):
+
+```text
+_analysis/grf/
+  {gait}_vx{vx}_grf.png      # 4-foot Fz(t)
+  {gait}_vx{vx}_grf.npz      # time, F(T,4,3), Fz, peaks
+  grf_peak_Fz_vs_vx.png
+  grf_mean_sum_Fz_vs_vx.png
+  grf_peak_Fz_per_foot_vs_vx.png
+  grf_summary.csv
+```
+
+Committed summary copies: `docs/experiments/mpc/20260805_go2-gait-grf/` (parent repo).
+
 ## Motor electrical model (GO-M8010-6)
 
 Copper-loss proxy (same form as \(P_\mathrm{Elec}^\mathrm{Losses}=(\tau_M/K_M)^2\)).
